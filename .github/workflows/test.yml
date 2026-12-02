@@ -74,8 +74,15 @@ jobs:
 
       # Tapping from the local checkout (a path is a valid git URL) tests
       # exactly the commit under review, not whatever main currently holds.
+      # Homebrew refuses to load a formula from a third-party tap until that tap is trusted.
+      # This checkout is the code under review, so trust it; a Homebrew too old to know
+      # `brew trust` has no such check.
       - name: Tap this checkout
-        run: brew tap yielab/tap "$GITHUB_WORKSPACE"
+        run: |
+          brew tap yielab/tap "$GITHUB_WORKSPACE"
+          if brew trust --help >/dev/null 2>&1; then
+            brew trust yielab/tap
+          fi
 
       - name: Audit
         run: brew audit --strict --online yielab/tap/tack
@@ -83,8 +90,7 @@ jobs:
       - name: Style
         run: brew style yielab/tap/tack
 
-      # Linux ARM has no published archive yet; the formula's own guard covers
-      # that and neither runner is ARM Linux, so this installs for real.
+      # Neither runner is ARM Linux, so this installs the x86_64 or macOS archive for real.
       - name: Install
         run: brew install --verbose yielab/tap/tack
 
